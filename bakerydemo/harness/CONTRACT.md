@@ -17,7 +17,7 @@
 
 ## 2. 유지할 기능
 
-`notes/keep.md`의 줄이 기준이다(요청 `notes/request.md`의 여덟 줄 + 더한 기능). 한 줄 = 기능 하나 = 4부 테스트 하나다.
+**기준은 `docs/FEATURE_CHECKLIST.md`의 기능 ID 46개**다(요청 `notes/request.md`의 여덟 줄 + 화면을 둘러보며 더한 기능). 기능 ID마다 테스트가 있고(`docs/FEATURE_MAP.md`), 초안인 `notes/keep.md`는 이 목록의 출처다. 아래 표는 처음 정한 큰 묶음이다.
 
 | 기능 | 정답의 출처 |
 |---|---|
@@ -43,8 +43,10 @@
 | 충돌 | `.\.venv312\Scripts\python.exe -m pip check` | 충돌 없음 |
 | 앱 점검 | `.\.venv312\Scripts\python.exe manage.py check` | 문제 없음 |
 | 마이그레이션 | `.\.venv312\Scripts\python.exe manage.py makemigrations --check --dry-run` | 변경 없음 |
-| 기능 | `.\.venv312\Scripts\python.exe manage.py test` | 모두 통과, 테스트 수가 고정할 때(기준점)보다 줄지 않음 |
-| 원본 기준 | `.\.venv\Scripts\python.exe manage.py test` | 같은 테스트가 원본에서도 모두 통과(기준점 그대로) |
+| 기능 | `.\.venv312\Scripts\python.exe manage.py test` | 모두 통과(지금 51개: 기능 테스트 47 + ID 검사 4), 테스트 수가 고정할 때(기준점)보다 줄지 않음 |
+| 영향 범위 선별 | `.\.venv312\Scripts\python.exe harness\select_tests.py --base <기준점> --run` | 선별 테스트 통과(공용 코드면 전체). 병합 전에는 전체 회귀가 필수 |
+| 매핑 | `.\.venv312\Scripts\python.exe harness\select_tests.py --check` · `manage.py test tests.test_ids` | 매핑에 빠진 코드 파일 0개, ID 형식 · 중복 · 누락 · 끊어진 참조 0 |
+| 원본 기준 | `harness\select_tests.py --on-original`의 순서(원본 코드를 임시 폴더에 꺼내 원본 `.venv`로) | 같은 테스트가 원본에서도 통과. 사람이 받은 달라진 줄(검색의 Bagel, `decisions.md` 6번)만 예외 |
 | 기대값 | `git diff <기준점 태그> -- tests/` | 변경 없음 |
 | 데이터 | 올리기 전후의 페이지 · 이미지 수 | 페이지 31 · 이미지 37 · 문의 1건 그대로 |
 | 화면 | 새 서버(8041)에서 keep.md의 화면 | 원본과 같다(글자 · 순서 · 링크) |

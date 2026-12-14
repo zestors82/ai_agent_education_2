@@ -1,0 +1,10 @@
+{
+  "/blog/tags/": [
+    302,
+    "/blog/"
+  ],
+  "/blog/tags/zzz/": [
+    302,
+    "/blog/"
+  ]
+}

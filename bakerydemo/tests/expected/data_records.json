@@ -1,0 +1,9 @@
+{
+  "auth.User": 1,
+  "base.People": 4,
+  "blog.BlogPage": 6,
+  "breads.BreadPage": 11,
+  "locations.LocationOperatingHours": 42,
+  "locations.LocationPage": 6,
+  "taggit.Tag": 13
+}

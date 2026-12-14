@@ -7,13 +7,18 @@ Wagtail 판이 달라도 불러 쓸 수 있도록 모델은 앱 라벨(wagtailco
 
 import json
 import os
+import re
 from datetime import datetime as real_datetime
 from html.parser import HTMLParser
 from unittest import mock
 
 from django.apps import apps
 from django.conf import settings
+from django.core import mail
 from django.core.management import call_command
+from django.db import transaction
+
+from tests.factories import CONTACT_VALID, make_contact_payload, unpublished
 
 EXPECTED_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "expected")
 
@@ -147,14 +152,6 @@ def api_json(client, url):
     return {"status": response.status_code, "json": json.loads(response.content.decode("utf-8"))}
 
 
-CONTACT_VALID = {
-    "subject": "Hello",
-    "your_name": "Tester",
-    "your_email": "tester@example.com",
-    "purpose": "Question",
-    "body": "Where is the nearest bakery?",
-}
-
 SEARCH_QUERIES = ["bread", "anadama", "reykjavik", "nonexistentzzz"]
 TAGS = ["yeast", "baking", "fire"]
 MENU_PAGES = ["/", "/breads/", "/locations/", "/blog/", "/gallery/", "/contact-us/", "/about/", "/zzz/"]
@@ -183,8 +180,10 @@ def collect(client):
     out["contact_invalid"] = read_page(client.post("/contact-us/", {}))
     FormSubmission = apps.get_model("wagtailforms", "FormSubmission")
     before = FormSubmission.objects.count()
+    mail.outbox = []
     valid = client.post("/contact-us/", CONTACT_VALID)
     out["contact_valid"] = read_page(valid)
+    out["contact_mail"] = {"count": len(mail.outbox), "subjects": [m.subject for m in mail.outbox], "to": [list(m.to) for m in mail.outbox]}
     out["contact_valid_new_submissions"] = FormSubmission.objects.count() - before
     out["api_pages_first"] = api_json(client, "/api/v2/pages/")
     out["api_pages_second"] = api_json(client, "/api/v2/pages/?limit=20&offset=20")
@@ -209,6 +208,108 @@ def collect(client):
         [part.split("</loc>")[0] for part in body.split("<loc>")[1:]]
     )}
     out["error_404"] = read_page(client.get("/zzz/"))
+    out.update(collect_extra(client))
+    return out
+
+
+def _text_of(html):
+    return [" ".join(t.split()) for t in re.sub(r"<[^>]+>", "\n", re.sub(r"(?s)<(script|style|svg).*?</\1>", "", html)).split("\n") if t.strip()]
+
+
+def read_header_search(response):
+    """머리글 검색 폼의 보내는 곳 · 방식 · 입력 이름."""
+    html = response.content.decode("utf-8")
+    form = re.search(r'<form action="([^"]*)" method="([^"]*)" class="search"', html)
+    field = re.search(r'<input name="([^"]*)" type="([^"]*)" placeholder="([^"]*)" aria-label="([^"]*)"', html)
+    return {"action": form.group(1), "method": form.group(2), "name": field.group(1), "placeholder": field.group(3), "aria_label": field.group(4)} if form and field else None
+
+
+def read_footer(response):
+    html = response.content.decode("utf-8")
+    start = html.find("<footer")
+    end = html.find("</footer>")
+    return _text_of(html[start:end]) if start != -1 and end != -1 else None
+
+
+def read_breadcrumb(response):
+    html = response.content.decode("utf-8")
+    found = re.search(r'(?s)<nav class="breadcrumb-container".*?</nav>', html)
+    return _text_of(found.group(0)) if found else None
+
+
+def read_map(response):
+    html = response.content.decode("utf-8")
+    pos = re.search(r"lat:\s*([-\d.]+),\s*lng:\s*([-\d.]+)", html)
+    return {"lat": pos.group(1), "lng": pos.group(2), "has_key": "maps.googleapis.com/maps/api/js?key=" in html} if pos else None
+
+
+def _model(*labels):
+    for label in labels:
+        try:
+            return apps.get_model(label)
+        except LookupError:
+            continue
+    raise LookupError(labels)
+
+
+def collect_extra(client):
+    """체크리스트(docs/FEATURE_CHECKLIST.md)의 나머지 기능을 뽑는다. 원본이 낸 값이 기대값이다."""
+    out = {}
+    home = client.get("/")
+    out["nav_search_form"] = read_header_search(home)
+    out["footer"] = read_footer(home)
+    out["breadcrumbs"] = {url: read_breadcrumb(client.get(url)) for url in ["/blog/wild-yeast/", "/breads/anadama-bread/", "/locations/hofn/"]}
+    out["blog_detail_wild_yeast"] = read_page(client.get("/blog/wild-yeast/"))
+    out["blog_tag_missing"] = {url: [client.get(url).status_code, client.get(url).get("Location")] for url in ["/blog/tags/zzz/", "/blog/tags/"]}
+    out["bread_detail_anadama"] = read_page(client.get("/breads/anadama-bread/"))
+    out["breads_page_two"] = read_page(client.get("/breads/?page=2"))
+    out["breads_page_far"] = client.get("/breads/?page=99").status_code
+    with frozen_now(OPEN_NOW):
+        out["location_detail_hofn"] = read_page(client.get("/locations/hofn/"))
+        out["location_detail_london"] = read_page(client.get("/locations/london/"))
+        out["location_map_reykjavik"] = read_map(client.get("/locations/reykjavik/"))
+    boundaries = {}
+    for label, clock in [("05:59", (5, 59)), ("06:00", (6, 0)), ("12:00", (12, 0)), ("18:00", (18, 0)), ("18:01", (18, 1))]:
+        with frozen_now(real_datetime(2026, 12, 2, *clock)):  # 수요일
+            text = " ".join(read_page(client.get("/locations/reykjavik/"))["text"])
+        boundaries[label] = "This location is currently open" in text
+    out["location_hours_boundaries"] = boundaries
+    with frozen_now(real_datetime(2026, 12, 6, 10, 0)):  # 일요일: Reykjavik은 휴무가 아니라 시간표대로
+        out["location_sunday_reykjavik"] = " ".join(read_page(client.get("/locations/reykjavik/"))["text"]).count("This location is currently open")
+    out["search_no_query"] = read_page(client.get("/search/"))
+    out["search_empty_query"] = read_page(client.get("/search/", {"q": ""}))
+    out["search_page_far"] = read_page(client.get("/search/", {"q": "bread", "page": 99}))
+    Query = _model("wagtailsearchpromotions.Query", "wagtailsearch.Query")
+    Hits = _model("wagtailsearchpromotions.QueryDailyHits", "wagtailsearch.QueryDailyHits")
+    before_q, before_h = Query.objects.count(), Hits.objects.count()
+    client.get("/search/", {"q": "zebra"})
+    out["search_hit_recorded"] = {"new_queries": Query.objects.count() - before_q, "new_daily_hits": Hits.objects.count() - before_h,
+                                  "zebra_hits": sum(Hits.objects.filter(query__query_string="zebra").values_list("hits", flat=True))}
+    FormSubmission = apps.get_model("wagtailforms", "FormSubmission")
+    before = FormSubmission.objects.count()
+    bad = client.post("/contact-us/", make_contact_payload(your_email="not-an-email"))
+    part = client.post("/contact-us/", {"subject": "x"})
+    out["contact_bad_email"] = {"status": bad.status_code, "errors": [t for t in read_page(bad)["text"] if "valid" in t.lower() or "required" in t.lower()], "new_submissions": FormSubmission.objects.count() - before}
+    out["contact_partial"] = {"status": part.status_code, "errors": [t for t in read_page(part)["text"] if "valid" in t.lower() or "required" in t.lower()], "new_submissions": FormSubmission.objects.count() - before}
+    out["api_type_filter"] = api_json(client, "/api/v2/pages/?type=blog.BlogPage&fields=title")["json"]["meta"]
+    out["api_missing_id"] = api_json(client, "/api/v2/pages/9999/")
+    out["api_offset_far"] = api_json(client, "/api/v2/pages/?limit=20&offset=40")
+    counts = {}
+    for label in ["breads.BreadPage", "blog.BlogPage", "locations.LocationPage", "locations.LocationOperatingHours", "base.People", "taggit.Tag", "auth.User"]:
+        counts[label] = apps.get_model(label).objects.count()
+    out["data_records"] = counts
+    out["search_index_entries"] = apps.get_model("wagtailsearch.IndexEntry").objects.count()
+    with unpublished("wild-yeast"):
+        listing = read_page(client.get("/blog/"))["text"]
+        sitemap = client.get("/sitemap.xml").content.decode("utf-8")
+        out["unpublished_effects"] = {
+            "in_blog_list": "Tracking Wild Yeast" in listing,
+            "detail_status": client.get("/blog/wild-yeast/").status_code,
+            "api_total": api_json(client, "/api/v2/pages/")["json"]["meta"]["total_count"],
+            "sitemap_entries": sitemap.count("<loc>"),
+            "search_yeast_blog": "Tracking Wild Yeast" in read_page(client.get("/search/", {"q": "yeast"}))["text"],
+        }
+    out["error_404_urls"] = {url: [client.get(url).status_code, "Page not found" in " ".join(read_page(client.get(url))["text"])] for url in ["/zzz/", "/breadz/", "/breads/zzz/"]}
     return out
 
 

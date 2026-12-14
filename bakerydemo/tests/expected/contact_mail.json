@@ -1,0 +1,11 @@
+{
+  "count": 1,
+  "subjects": [
+    "Contact message from Wagtail Demo site"
+  ],
+  "to": [
+    [
+      "us@example.com"
+    ]
+  ]
+}

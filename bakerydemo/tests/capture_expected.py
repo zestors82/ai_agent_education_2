@@ -25,8 +25,9 @@ from tests.helpers import EXPECTED_DIR, collect, jsonable, load_example_data  # 
 
 
 def main():
-    if os.listdir(EXPECTED_DIR) if os.path.isdir(EXPECTED_DIR) else []:
-        sys.exit(f"{EXPECTED_DIR}에 이미 기대값이 있다. 기대값은 고치지 않는다 — 다시 만들려면 사람이 먼저 지운다.")
+    only_new = "--only-new" in sys.argv  # 새 기능의 기대값만 더한다(이미 있는 파일은 건드리지 않는다)
+    if (os.listdir(EXPECTED_DIR) if os.path.isdir(EXPECTED_DIR) else []) and not only_new:
+        sys.exit(f"{EXPECTED_DIR}에 이미 기대값이 있다. 기대값은 고치지 않는다 — 새 기능만 더하려면 --only-new, 다시 만들려면 사람이 먼저 지운다.")
     import wagtail
 
     print("원본 판:", wagtail.__version__, "· Django", django.get_version(), "· Python", sys.version.split()[0])
@@ -40,11 +41,16 @@ def main():
         runner.teardown_databases(old)
         runner.teardown_test_environment()
     os.makedirs(EXPECTED_DIR, exist_ok=True)
+    written = 0
     for name, value in out.items():
-        with open(os.path.join(EXPECTED_DIR, f"{name}.json"), "w", encoding="utf-8") as f:
+        path = os.path.join(EXPECTED_DIR, f"{name}.json")
+        if only_new and os.path.exists(path):
+            continue
+        with open(path, "w", encoding="utf-8") as f:
             json.dump(value, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
-    print(f"기대값 {len(out)}개를 {EXPECTED_DIR}에 썼다.")
+        written += 1
+    print(f"기대값 {written}개를 {EXPECTED_DIR}에 썼다.")
 
 
 if __name__ == "__main__":

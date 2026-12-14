@@ -1,0 +1,7 @@
+{
+  "action": "/search",
+  "aria_label": "Search the site",
+  "method": "get",
+  "name": "q",
+  "placeholder": "Search the site"
+}

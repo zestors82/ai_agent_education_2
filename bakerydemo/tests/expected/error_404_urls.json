@@ -1,0 +1,14 @@
+{
+  "/breads/zzz/": [
+    404,
+    true
+  ],
+  "/breadz/": [
+    404,
+    true
+  ],
+  "/zzz/": [
+    404,
+    true
+  ]
+}
