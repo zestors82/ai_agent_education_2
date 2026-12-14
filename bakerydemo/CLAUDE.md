@@ -4,7 +4,7 @@
 
 ## 현황 · 문제 · 목표
 
-- **현황(2026-12-14):** 한 번에 올리기는 끝났다(커밋 `10a3385`, 태그 `upgraded`: Wagtail 8.1.1 · Django 6.1.4 · Python 3.12, 데이터 31/37/1 그대로). ID · 매핑 · 선별 실행 · 리뷰 체계를 갖췄다(커밋 `f1c15ce`, 태그 `baseline-tests2`: 기능 ID 46개 · 테스트 51개 통과). 단계별 소급 리뷰는 `docs/REVIEW_LOG.md`, 사람이 정할 설정 3건은 `notes/decisions.md` 9 · 10 · 11번이다.
+- **현황(2026-12-14):** 한 번에 올리기는 끝났다(커밋 `10a3385`, 태그 `upgraded`: Wagtail 8.1.1 · Django 6.1.4 · Python 3.12, 데이터 31/37/1 그대로). ID · 매핑 · 선별 실행 · 리뷰 체계를 갖췄다(커밋 `f1c15ce`, 태그 `baseline-tests2`: 기능 ID 46개 · 테스트 51개 통과). 단계별 리뷰는 `docs/REVIEW_LOG.md`, 사람이 정할 설정 3건은 `notes/decisions.md` 9 · 10 · 11번이다.
 - **겪던 문제(`notes/problems.md`):** 묶인 의존성(Python 3.10 · Django 4.0 · Wagtail 2.16), 없어진 import · API, StreamField와 마이그레이션, 검색 색인, 지원 끝난 프런트(jQuery 1.12 · Bootstrap 3 JS), 테스트 0개.
 - **목표 판:** Wagtail 8.1 · Django 6 · Python 3.12. 지킬 것은 `notes/request.md`의 여덟 줄과 `docs/FEATURE_CHECKLIST.md`의 기능 ID마다. 기준은 「옳은 동작」이 아니라 2022년 원본(태그 `legacy-start`, 원본 가상환경 `.venv`)이 실제로 낸 결과다. 원본의 버그도 지키고 표시만 한다. 새 판이 원본의 버그를 고쳐 결과가 달라지면 사람이 정한다(`notes/decisions.md`).
 - **범위:** 유저가 쓰는 화면과 외부 연동 API(`/api/v2/…`). 관리 화면(`/admin/`)과 `requirements/production.txt`는 범위 밖이다(앱 로딩을 막는 것만 고친다).

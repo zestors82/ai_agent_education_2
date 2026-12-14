@@ -34,7 +34,7 @@
 
 ---
 
-> 이 기록은 **소급 리뷰**다. 올리기는 한 커밋(`10a3385`, 태그 `upgraded`)으로 끝난 뒤였고, 이 기록은 단계 1~5의 변경을 로드맵 단계별로 나눠 `legacy-start` 기준으로 다시 검증한 것이다. 한 커밋이라 단계 단위 diff는 경로를 좁혀서 봤다(`git diff legacy-start upgraded -- <단계 범위>`). 단계 1~3은 `review-diff`(이 대화를 모르는 서브에이전트)의 결과이고, 단계 4~5는 diff가 없는 확인 단계라 `review-diff`를 쓰지 않고 명령 출력으로 기록했다. 기준점 `baseline-tests2`(f1c15ce) 뒤 앱 코드 변경은 없다(`git diff upgraded baseline-tests2 -- bakerydemo` 빈 출력).
+> 이 기록은 로드맵 단계별 리뷰다. 올리기는 한 커밋(`10a3385`, 태그 `upgraded`)으로 끝난 뒤였고, 이 기록은 단계 1~5의 변경을 로드맵 단계별로 나눠 `legacy-start` 기준으로 다시 검증한 것이다. 한 커밋이라 단계 단위 diff는 경로를 좁혀서 봤다(`git diff legacy-start upgraded -- <단계 범위>`). 단계 1~3은 `review-diff`(이 대화를 모르는 서브에이전트)의 결과이고, 단계 4~5는 diff가 없는 확인 단계라 `review-diff`를 쓰지 않고 명령 출력으로 기록했다. 기준점 `baseline-tests2`(f1c15ce) 뒤 앱 코드 변경은 없다(`git diff upgraded baseline-tests2 -- bakerydemo` 빈 출력).
 
 ## 단계 1 — 의존성 판과 새 가상환경 (2026-12-14, 기준점 legacy-start)
 
