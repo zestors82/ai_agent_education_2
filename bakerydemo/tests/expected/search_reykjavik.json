@@ -1,0 +1,15 @@
+{
+  "links": [
+    [
+      "Reykjavik",
+      "/locations/reykjavik/"
+    ]
+  ],
+  "status": 200,
+  "text": [
+    "Search results",
+    "You searched for “reykjavik”",
+    "Location:",
+    "Reykjavik"
+  ]
+}

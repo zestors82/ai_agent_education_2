@@ -1,0 +1,33 @@
+{
+  "items": [
+    [
+      "Breads",
+      "/breads/"
+    ],
+    [
+      "Locations",
+      "/locations/"
+    ],
+    [
+      "Blog",
+      "/blog/"
+    ],
+    [
+      "Gallery",
+      "/gallery/"
+    ],
+    [
+      "Contact Us",
+      "/contact-us/"
+    ],
+    [
+      "About",
+      "/about/"
+    ]
+  ],
+  "nav_id": "main-navigation",
+  "toggle": {
+    "aria-label": "Mobile menu",
+    "target": "#main-navigation"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "/": 200,
+  "/about/": 200,
+  "/blog/": 200,
+  "/breads/": 200,
+  "/contact-us/": 200,
+  "/gallery/": 200,
+  "/locations/": 200,
+  "/zzz/": 404
+}
